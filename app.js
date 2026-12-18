@@ -1,7 +1,7 @@
-const canvas = document.getElementById("jsCanvas"); // 전채 캔버스
+const canvas = document.getElementById("jsCanvas"); // 전체 캔버스
 const ctx = canvas.getContext("2d"); // 캔버스
 const colors = document.getElementsByClassName("jsColor"); // 색깔
-const range = document.getElementById("jsRange"); // 팬 굵기 조절
+const range = document.getElementById("jsRange"); // 펜 굵기 조절
 const mode = document.getElementById("jsMode"); // 배경 채우기
 const saveBtn = document.getElementById("jsSave"); // 저장
 const remove = document.getElementById("jsRemove"); // 전체 지우기
@@ -10,9 +10,8 @@ const INITIAL_COLOR = "#000000"; // 그림판 색깔
 const CANVAS_SIZE = 700; // 그림판 크기
 const fileInput = document.getElementById("jsFileInput");
 const undoBtn = document.getElementById("jsUndo");
+const MAX_UNDO = 30; // 되돌리기 기록 최대 개수
 const undoStack = [];
-
-ctx.strokeStyle = "#2c2c2c"; // 윤곽선 색깔
 
 canvas.width = CANVAS_SIZE; // 그림판 크기를 CANVAS_SIZE로
 canvas.height = CANVAS_SIZE;
@@ -23,29 +22,35 @@ ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE); // 크기만큼
 ctx.strokeStyle = INITIAL_COLOR; // 선 색깔
 ctx.fillStyle = INITIAL_COLOR; // fill 기능 색깔
 ctx.lineWidth = 5; // 기본 선 굵기
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
 
 let painting = false; // 그리기 기본값
 let filling = false; // 채우기 기본값
-let erasing = false; // 자우기 기본값
+let erasing = false; // 지우기 기본값
+let snapshotPending = false; // 선을 긋기 직전에 상태를 저장할지 여부
 
 function saveCanvasState() {
-  // undo 기능을 위한 stack 쌓기
+  // 바뀌기 전 상태를 undo stack에 저장
   undoStack.push(canvas.toDataURL());
+  if (undoStack.length > MAX_UNDO) {
+    undoStack.shift(); // 오래된 기록은 버리기
+  }
 }
 
 function restoreCanvasState() {
-  if (undoStack.length > 0) {
-    // 스택이 0 이상일때
-    const previousState = undoStack.pop(); // 제일 최근 스택 지우기
-    const img = new Image();
-    img.src = previousState;
-
-    img.onload = function () {
-      // 이전상태로 다시 돌리기
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    };
+  if (undoStack.length === 0) {
+    return;
   }
+  const previousState = undoStack.pop(); // 제일 최근 기록 꺼내기
+  const img = new Image();
+  img.src = previousState;
+
+  img.onload = function () {
+    // 이전 상태로 다시 돌리기
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  };
 }
 
 function handleUndoClick() {
@@ -55,47 +60,53 @@ function handleUndoClick() {
 if (undoBtn) {
   undoBtn.addEventListener("click", handleUndoClick);
 }
-//여기부터 추가
-canvas.addEventListener("mousemove", onMouseMove);
-canvas.addEventListener("mousedown", startPainting);
-canvas.addEventListener("mouseup", function () {
-  stopPainting();
-  saveCanvasState();
-});
-canvas.addEventListener("mouseleave", stopPainting);
-canvas.addEventListener("click", handleCanvasClick);
 
-// 그림을 그릴 때마다 상태 저장
-canvas.addEventListener("mouseup", saveCanvasState);
-//여기까지 추가
+function startPainting(event) {
+  // 마우스 누를때
+  if (filling) {
+    return;
+  }
+  painting = true;
+  const x = event.offsetX;
+  const y = event.offsetY;
 
-function stopPainting() {
-  // 마우스를 땔때
-  painting = false;
+  if (erasing) {
+    saveCanvasState();
+    erase(x, y);
+  } else {
+    // 선을 실제로 그리기 시작할 때 상태를 저장한다
+    snapshotPending = true;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  }
 }
 
-function startPainting() {
-  // 마우스 누를때
-  painting = true;
+function stopPainting() {
+  // 마우스를 뗄때
+  painting = false;
+  snapshotPending = false;
 }
 
 function onMouseMove(event) {
   // 그리는 기능
+  if (!painting) {
+    return;
+  }
   const x = event.offsetX;
   const y = event.offsetY;
 
-  if (erasing && painting) {
+  if (erasing) {
     erase(x, y);
   } else {
-    if (!painting) {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-    } else {
-      ctx.lineTo(x, y);
-      ctx.stroke();
+    if (snapshotPending) {
+      saveCanvasState();
+      snapshotPending = false;
     }
+    ctx.lineTo(x, y);
+    ctx.stroke();
   }
 }
+
 function handleColorClick(event) {
   // 색깔을 눌렀을때
   const color = event.target.style.backgroundColor;
@@ -131,6 +142,7 @@ if (mode) {
 
 function handleCanvasClick() {
   if (filling) {
+    saveCanvasState();
     ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   }
 }
@@ -161,7 +173,7 @@ function erase(x, y) {
 function handleSaveClick() {
   const customName = window.prompt("이름을 입력하세요.");
 
-  if (!customName) {
+  if (!customName || customName.trim() === "") {
     return;
   }
 
@@ -170,7 +182,7 @@ function handleSaveClick() {
   const link = document.createElement("a");
   link.href = image;
 
-  link.download = customName + ".png";
+  link.download = customName.trim() + ".png";
 
   document.body.appendChild(link);
   link.click();
@@ -183,6 +195,7 @@ if (saveBtn) {
 }
 
 function handleRemoveClick() {
+  saveCanvasState();
   ctx.fillStyle = "white";
   ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 }
@@ -206,17 +219,13 @@ function handleFileUpload(event) {
       img.src = e.target.result;
 
       img.onload = function () {
-        // 캔버스 크기를 이미지 크기에 맞게 조절
-        img.width = canvas.width;
-        img.height = canvas.height;
-
-        ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height);
+        saveCanvasState(); // 불러오기 전 그림도 되돌릴 수 있게 저장
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
         // 캔버스에 이미지 그리기
-        ctx.drawImage(img, 0, 0, img.width, img.height);
-
-        // 현재 이미지 업데이트
-        currentImage = img;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        event.target.value = ""; // 같은 파일을 다시 골라도 동작하게 초기화
       };
     };
 
@@ -224,20 +233,15 @@ function handleFileUpload(event) {
   }
 }
 
-canvas.addEventListener("contextmenu", handleRightClick); // 우클릭 팝업 방지
-
 if (canvas) {
   canvas.addEventListener("mousemove", onMouseMove);
-  canvas.addEventListener("mousedown", function (event) {
-    if (erasing && painting) {
-      erase(event.offsetX, event.offsetY);
-    } else {
-      startPainting();
-    }
-  });
+  canvas.addEventListener("mousedown", startPainting);
   canvas.addEventListener("mouseup", stopPainting);
   canvas.addEventListener("mouseleave", stopPainting);
   canvas.addEventListener("click", handleCanvasClick);
+  canvas.addEventListener("contextmenu", handleRightClick); // 우클릭 팝업 방지
 }
 
-fileInput.addEventListener("change", handleFileUpload);
+if (fileInput) {
+  fileInput.addEventListener("change", handleFileUpload);
+}
