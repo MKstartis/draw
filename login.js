@@ -3,10 +3,8 @@ function login() {
   var id = document.getElementById("id");
   var pw = document.getElementById("pw");
 
-  console.log("ID:", id.value);
-  console.log("PW:", pw.value);
-  // 입력된 자격 증명이 저장된 자격 증명과 일치하는지 확인*무리
-  if (id.value === "" || pw.value === "") {
+  // 빈칸이나 공백만 있는지 확인
+  if (id.value.trim() === "" || pw.value.trim() === "") {
     alert("로그인 할수없습니다.");
   } else {
     location.href = "main.html";
@@ -17,7 +15,7 @@ function create_id() {
   var id = document.querySelector("#id");
   var pw = document.querySelector("#pw");
 
-  if (id.value == "" || pw.value == "") {
+  if (id.value.trim() === "" || pw.value.trim() === "") {
     alert("회원가입을 할 수 없습니다.");
   } else {
     location.href = "index.html";

@@ -31,19 +31,20 @@
 - `Erase` 버튼으로 지우개를 켜고 끕니다. 지우개는 흰색 원으로 캔버스를 덮습니다.
 - `Undo`는 바로 전 단계로 돌아갑니다. 최근 30단계까지 기억합니다.
 - `Remove`는 캔버스를 흰색으로 비웁니다. 되돌리기로 복구할 수 있습니다.
+- 지우개, `Remove`, 이미지 불러오기를 쓴 뒤에도 골라 둔 색이 채우기 색으로 그대로 남습니다.
 - `Save`는 이름을 입력받아 PNG 파일로 내려받습니다.
 - 파일 선택으로 이미지를 고르면 그 이미지를 캔버스 크기에 맞춰 그립니다.
 
 ## 구현 메모
 
 - 되돌리기는 `canvas.toDataURL()`로 캔버스 상태를 저장해 두고 다시 그리는 방식이라 메모리를 꽤 씁니다. 그래서 최근 30개만 남깁니다.
-- 로그인과 회원가입은 브라우저에서만 도는 예제라 실제 계정 확인 없이 빈칸인지만 검사하고 페이지를 넘깁니다.
+- 로그인과 회원가입은 브라우저에서만 도는 예제라 실제 계정 확인 없이 빈칸인지만 검사하고 페이지를 넘깁니다. 비밀번호를 포함한 입력값을 콘솔에 찍지 않고, 공백만 넣은 경우도 빈칸으로 봅니다.
 - 일기장 화면은 화면 구성만 있고 글 저장 기능은 없습니다.
 
 ## English
 
-A small HTML canvas drawing board made for a web programming team project. It has login and sign up pages, a drawing page, and a diary mockup. Open `main.html` in a browser to use the drawing board: pick a color, draw on the canvas, change brush size, fill the background, erase, undo up to 30 steps, clear, load an image, or save as PNG. No build step or server is needed.
+A small HTML canvas drawing board made for a web programming team project. It has login and sign up pages, a drawing page, and a diary mockup. Open `main.html` in a browser to use the drawing board: pick a color, draw on the canvas, change brush size, fill the background, erase, undo up to 30 steps, clear, load an image, or save as PNG. The chosen color stays as the fill color after erasing, clearing, or loading an image. No build step or server is needed.
 
 ## 日本語
 
-ウェブプログラミングのチーム制作で作った HTML キャンバスお絵かきアプリです。`main.html` をブラウザで開くだけで使えます。色の選択、筆の太さの変更、背景の塗りつぶし、消しゴム、元に戻す、全消去、画像の読み込み、PNG 保存に対応しています。
+ウェブプログラミングのチーム制作で作った HTML キャンバスお絵かきアプリです。`main.html` をブラウザで開くだけで使えます。色の選択、筆の太さの変更、背景の塗りつぶし、消しゴム、元に戻す、全消去、画像の読み込み、PNG 保存に対応しています。消しゴムや全消去、画像の読み込みの後も選んだ色は塗りつぶしの色としてそのまま残ります。

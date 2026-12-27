@@ -163,11 +163,13 @@ if (eraseBtn) {
 
 function erase(x, y) {
   const radius = 18; // 지우개 크기 조절 (필요에 따라 조절)
+  const chosenFill = ctx.fillStyle; // 지우개를 쓴 뒤에도 고른 색을 유지
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, 2 * Math.PI);
   ctx.fillStyle = "white"; // 원 내부를 흰색으로 채우기
   ctx.fill();
   ctx.closePath();
+  ctx.fillStyle = chosenFill;
 }
 
 function handleSaveClick() {
@@ -194,10 +196,17 @@ if (saveBtn) {
   saveBtn.addEventListener("click", handleSaveClick);
 }
 
-function handleRemoveClick() {
-  saveCanvasState();
+function fillBackgroundWhite() {
+  // 흰색으로 칠하되 골라 둔 채우기 색은 그대로 둔다
+  const chosenFill = ctx.fillStyle;
   ctx.fillStyle = "white";
   ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  ctx.fillStyle = chosenFill;
+}
+
+function handleRemoveClick() {
+  saveCanvasState();
+  fillBackgroundWhite();
 }
 if (remove) {
   remove.addEventListener("click", handleRemoveClick);
@@ -220,8 +229,7 @@ function handleFileUpload(event) {
 
       img.onload = function () {
         saveCanvasState(); // 불러오기 전 그림도 되돌릴 수 있게 저장
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        fillBackgroundWhite();
 
         // 캔버스에 이미지 그리기
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
