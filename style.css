@@ -263,6 +263,7 @@ body {
   max-width: 700px; /* 그림판 최대 넓이 설정 */
   height: auto; /* 높이를 자동으로 설정하여 비율 유지 */
   background-color: white; /* 그림판 배경 */
+  touch-action: none; /* 모바일에서 손가락으로 그릴 때 화면이 스크롤되지 않게 */
   border-radius: 15px; /* 테두리 둥글게 */
   box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.068); /* 그림판 그림자 */
 }
